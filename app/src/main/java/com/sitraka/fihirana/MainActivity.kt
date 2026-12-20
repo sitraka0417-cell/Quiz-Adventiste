@@ -1,19 +1,10 @@
 
 package com.sitraka.fihirana
-import android.animation.*
-import android.content.*
-import android.graphics.*
-import android.graphics.drawable.GradientDrawable
-import android.os.*
-import android.view.*
-import android.widget.*
+import android.content.*;import android.graphics.*;import android.graphics.drawable.*;import android.media.*;import android.os.*;import android.view.*;import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
-import kotlin.math.min
-
-data class Q(val raw:String){ val p=raw.split("|"); val text=p[0]; val correct=p[1]; val wrong=listOf(p[2],p[3],p[4]); val ref=p[5]; val diff=p[6].toInt() }
-
+data class Q(val raw:String){val p=raw.split("|");val text=p[0];val correct=p[1];val wrong=listOf(p[2],p[3],p[4]);val ref=p[5];val diff=p[6].toInt()}
 class MainActivity:AppCompatActivity(){
- val bank=listOf(Q("Andro fahafiry no Sabata araka ny Baiboly?|Andro fahafito|Andro voalohany|Andro fahadimy|Andro fahenina|Eksodosy 20:10|1"),
+ val base=listOf(Q("Andro fahafiry no Sabata araka ny Baiboly?|Andro fahafito|Andro voalohany|Andro fahadimy|Andro fahenina|Eksodosy 20:10|1"),
 Q("Iza no nanorina ny sambofiara?|Noa|Mosesy|Abrahama|Davida|Genesisy 6:14|1"),
 Q("Iza no renin'i Jesosy?|Maria|Marta|Elisabeta|Rota|Matio 1:18|1"),
 Q("Firy ny mpianatr'i Jesosy roa ambin'ny folo?|12|10|7|70|Matio 10:1|1"),
@@ -88,73 +79,122 @@ Q("Firy ny vavahadin'i Jerosalema Vaovao?|12|4|7|3|Apokalypsy 21:12|5"),
 Q("Inona no hazo eo afovoan'ny paradisa vaovao?|Hazon'aina|Hazo fahalalana|Hazo oliva|Hazo sedera|Apokalypsy 22:2|5"),
 Q("Iza no nilaza hoe: Indro, avy faingana Aho?|Jesosy|Jaona|Anjely|Paoly|Apokalypsy 22:12|5"),
 Q("Inona no hafatra farany ao amin'ny Baiboly?|Fahasoavan'i Jesosy ho aminareo|Matahora ny bibidia|Sabata ihany|Fitsarana ihany|Apokalypsy 22:21|5"))
- lateinit var root:LinearLayout; lateinit var prefs:SharedPreferences
- var level=1; var index=0; var score=0; var lives=3; var current=listOf<Q>(); var timer:CountDownTimer?=null; var timeLeft=30
- val navy=Color.parseColor("#0B1026"); val gold=Color.parseColor("#F5C542"); val card=Color.parseColor("#1B2342"); val white=Color.WHITE
- fun bg(c:Int,r:Float=28f):GradientDrawable{val d=GradientDrawable();d.setColor(c);d.cornerRadius=r;return d}
- fun tv(t:String,s:Float,c:Int=white,b:Boolean=false):TextView{val v=TextView(this);v.text=t;v.textSize=s;v.setTextColor(c);if(b)v.typeface=Typeface.DEFAULT_BOLD;v.gravity=Gravity.CENTER;return v}
- fun btn(t:String,c:Int=gold,tc:Int=navy):Button{val b=Button(this);b.text=t;b.textSize=17f;b.setTextColor(tc);b.typeface=Typeface.DEFAULT_BOLD;b.background=bg(c,40f);b.isAllCaps=false;val lp=LinearLayout.LayoutParams(-1,150);lp.setMargins(0,14,0,14);b.layoutParams=lp;return b}
- fun anim(v:View){v.alpha=0f;v.translationY=60f;v.animate().alpha(1f).translationY(0f).setDuration(450).start()}
+ val books=listOf("Genesisy","Eksodosy","Levitikosy","Nomery","Deoteronomia","Josoa","Mpitsara","Rota","1 Samoela","2 Samoela","1 Mpanjaka","2 Mpanjaka","1 Tantara","2 Tantara","Ezra","Nehemia","Estera","Joba","Salamo","Ohabolana","Mpitoriteny","Tononkira","Isaia","Jeremia","Fitomaniana","Ezekiela","Daniela","Hosea","Joela","Amosa","Obadia","Jona","Mika","Nahoma","Habakoka","Zefania","Hagay","Zakaria","Malakia","Matio","Marka","Lioka","Jaona","Asan'ny Apostoly","Romana","1 Korintiana","2 Korintiana","Galatiana","Efesiana","Filipiana","Kolosiana","1 Tesaloniana","2 Tesaloniana","1 Timoty","2 Timoty","Titosy","Filemona","Hebreo","Jakoba","1 Petera","2 Petera","1 Jaona","2 Jaona","3 Jaona","Joda","Apokalypsy")
+ val bank:List<Q> by lazy{ val g=mutableListOf<Q>()
+  for(i in books.indices){ val wrong=books.filterIndexed{j,_->j!=i}.shuffled(java.util.Random(i*31L)).take(3)
+   g.add(Q("Inona no boky faha-${i+1} ao amin'ny Baiboly?|${books[i]}|${wrong[0]}|${wrong[1]}|${wrong[2]}|Filaharan'ny boky|${if(i<20)1 else if(i<40)2 else 3}"))
+   if(i<books.size-1){val w2=books.filter{it!=books[i+1]&&it!=books[i]}.shuffled(java.util.Random(i*57L)).take(3)
+    g.add(Q("Inona no boky manaraka ny ${books[i]}?|${books[i+1]}|${w2[0]}|${w2[1]}|${w2[2]}|Filaharan'ny boky|${if(i<20)2 else 3}"))}}
+  base+g }
+ lateinit var root:LinearLayout;lateinit var prefs:SharedPreferences;var music:MediaPlayer?=null
+ var level=1;var index=0;var score=0;var lives=3;var correctCount=0;var current=listOf<Q>();var timer:CountDownTimer?=null;var timeLeft=30
+ val navy=Color.parseColor("#050B2E");val gold=Color.parseColor("#FFC400");val gold2=Color.parseColor("#FF8F00");val blue=Color.parseColor("#0D2E9E");val card=Color.parseColor("#08194F");val white=Color.WHITE
+ fun grad(c1:Int,c2:Int,r:Float=36f,stroke:Boolean=true):GradientDrawable{val d=GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(c1,c2));d.cornerRadius=r;if(stroke)d.setStroke(4,gold);return d}
+ fun tv(t:String,s:Float,c:Int=white,b:Boolean=false):TextView{val v=TextView(this);v.text=t;v.textSize=s;v.setTextColor(c);if(b)v.typeface=Typeface.DEFAULT_BOLD;v.gravity=Gravity.CENTER;v.setShadowLayer(6f,0f,3f,Color.BLACK);return v}
+ fun btn(t:String,goldBtn:Boolean=false):Button{val b=Button(this);b.text=t;b.textSize=17f;b.setTextColor(if(goldBtn)navy else white);b.typeface=Typeface.DEFAULT_BOLD;b.isAllCaps=false;b.elevation=18f
+  b.background=if(goldBtn)grad(Color.parseColor("#FFE082"),gold2,60f) else grad(Color.parseColor("#1565FF"),blue,60f)
+  val lp=LinearLayout.LayoutParams(-1,150);lp.setMargins(6,12,6,12);b.layoutParams=lp;b.setOnClickListener{playSound("click")};return b}
+ fun img(name:String,h:Int):ImageView{val v=ImageView(this);v.setImageResource(resources.getIdentifier(name,"drawable",packageName));v.scaleType=ImageView.ScaleType.CENTER_CROP;v.layoutParams=LinearLayout.LayoutParams(-1,h);return v}
+ fun anim(v:View){v.alpha=0f;v.translationY=70f;v.animate().alpha(1f).translationY(0f).setDuration(500).start()}
+ fun playSound(n:String){if(!prefs.getBoolean("sound",true))return;try{val mp=MediaPlayer.create(this,resources.getIdentifier(n,"raw",packageName));mp.setOnCompletionListener{it.release()};mp.start()}catch(e:Exception){}}
+ fun startMusic(){if(!prefs.getBoolean("music",true))return;if(music==null){music=MediaPlayer.create(this,R.raw.music);music?.isLooping=true;music?.setVolume(0.35f,0.35f)};music?.start()}
+ override fun onPause(){super.onPause();music?.pause()}
+ override fun onResume(){super.onResume();if(::prefs.isInitialized)startMusic()}
  override fun onCreate(s:Bundle?){super.onCreate(s);prefs=getSharedPreferences("quiz",MODE_PRIVATE)
-  val sc=ScrollView(this);sc.setBackgroundColor(navy);root=LinearLayout(this);root.orientation=LinearLayout.VERTICAL;root.setPadding(48,64,48,64);sc.addView(root);setContentView(sc);home()}
+  val sc=ScrollView(this);sc.setBackgroundColor(navy);root=LinearLayout(this);root.orientation=LinearLayout.VERTICAL;root.setPadding(36,24,36,36);sc.addView(root);setContentView(sc);splash()}
  fun clear(){timer?.cancel();root.removeAllViews()}
+ fun splash(){clear();val v=img("splash",900);v.scaleType=ImageView.ScaleType.FIT_CENTER;root.addView(v)
+  root.addView(tv("QUIZ BAIBOLY",20f,gold,true));root.addView(tv("Advantista",44f,white,true));root.addView(tv("Mitombo amin'ny fahalalana ny Tenin'Andriamanitra",16f,Color.LTGRAY))
+  val bar=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.isIndeterminate=true;bar.indeterminateTintList=android.content.res.ColorStateList.valueOf(gold);root.addView(bar)
+  v.alpha=0f;v.scaleX=0.7f;v.scaleY=0.7f;v.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(1200).withEndAction{v.animate().scaleX(1.06f).scaleY(1.06f).setDuration(700).start()}.start()
+  Handler(Looper.getMainLooper()).postDelayed({startMusic();home()},2300)}
+ fun bottomNav(){val row=LinearLayout(this);row.orientation=LinearLayout.HORIZONTAL;row.background=grad(card,navy,40f);row.setPadding(8,18,8,18)
+  val items=listOf("🏠\nAccueil" to {home()},"📊\nStatistiques" to {stats()},"⚙️\nParamètres" to {settings()},"ℹ️\nÀ propos" to {about()})
+  for((t,act) in items){val v=tv(t,13f,white,true);v.layoutParams=LinearLayout.LayoutParams(0,-2,1f);v.setOnClickListener{playSound("click");act()};row.addView(v)}
+  val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,36,0,0);row.layoutParams=lp;root.addView(row)}
  fun home(){clear();val best=prefs.getInt("best",0);val unlocked=prefs.getInt("unlocked",1)
-  root.addView(tv("✦  QUIZ BAIBOLY  ✦",15f,gold,true))
-  root.addView(tv("Advantista",42f,white,true));root.addView(tv("Mitombo amin'ny fahalalana ny Tenin'Andriamanitra",16f,Color.LTGRAY))
-  val info=LinearLayout(this);info.orientation=LinearLayout.HORIZONTAL;info.gravity=Gravity.CENTER;info.background=bg(card);info.setPadding(20,30,20,30)
-  val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,40,0,20);info.layoutParams=lp
-  info.addView(tv("🏆 Best Score\n$best",18f,gold,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
-  info.addView(tv("🔓 Niveau\n$unlocked / 50",18f,white,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
-  info.addView(tv("❓ Fanontaniana\n${bank.size}+",18f,white,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
+  root.addView(img("home_header",620))
+  val info=LinearLayout(this);info.orientation=LinearLayout.HORIZONTAL;info.background=grad(card,navy,36f);info.setPadding(16,28,16,28)
+  val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,24,0,18);info.layoutParams=lp
+  info.addView(tv("🏆 Best Score\n$best",17f,gold,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
+  info.addView(tv("🔓 Niveau\n$unlocked / 50",17f,white,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
+  info.addView(tv("❓ Fanontaniana\n${bank.size}+",17f,white,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
   root.addView(info)
-  val play=btn("▶  MILALAO  •  Niveau $unlocked");play.setOnClickListener{start(unlocked)};root.addView(play)
-  root.addView(tv("SAFIDIO NY NIVEAU",14f,gold,true).apply{setPadding(0,36,0,16)})
+  val play=btn("▶   MILALAO  •  Niveau $unlocked",true);play.setOnClickListener{start(unlocked)};root.addView(play)
+  root.addView(tv("✦  SAFIDIO NY NIVEAU  ✦",15f,gold,true).apply{setPadding(0,30,0,14)})
   var row:LinearLayout?=null
-  for(i in 1..50){ if((i-1)%5==0){row=LinearLayout(this);row!!.orientation=LinearLayout.HORIZONTAL;root.addView(row)}
-   val b=Button(this);b.text=if(i<=unlocked)"$i" else "🔒";b.setTextColor(if(i<=unlocked)navy else white);b.typeface=Typeface.DEFAULT_BOLD
-   b.background=bg(if(i<=unlocked)gold else card,24f);val p=LinearLayout.LayoutParams(0,130,1f);p.setMargins(8,8,8,8);b.layoutParams=p
-   b.setOnClickListener{if(i<=unlocked)start(i) else Toast.makeText(this,"Vitao aloha ny niveau teo aloha",Toast.LENGTH_SHORT).show()}
+  for(i in 1..50){if((i-1)%5==0){row=LinearLayout(this);row!!.orientation=LinearLayout.HORIZONTAL;root.addView(row)}
+   val stars=prefs.getInt("stars$i",0);val b=Button(this);b.text=if(i<=unlocked)"$i\n"+"★".repeat(stars) else "🔒";b.textSize=16f
+   b.setTextColor(if(i<=unlocked)navy else white);b.typeface=Typeface.DEFAULT_BOLD;b.elevation=14f
+   b.background=if(i<=unlocked)grad(Color.parseColor("#FFE082"),gold2,30f) else grad(Color.parseColor("#123A8F"),card,30f)
+   val p=LinearLayout.LayoutParams(0,145,1f);p.setMargins(7,7,7,7);b.layoutParams=p
+   b.setOnClickListener{playSound("click");if(i<=unlocked)start(i) else Toast.makeText(this,"🔒 Vitao aloha ny niveau teo aloha (70% farafahakeliny)",Toast.LENGTH_SHORT).show()}
    row!!.addView(b)}
-  root.addView(tv("\nNiveau 1-10 Mora  •  11-20 Antonony\n21-30 Advantista  •  31-40 Lalina  •  41-50 Mpampianatra",14f,Color.LTGRAY))
-  anim(root)}
- fun start(l:Int){level=l;index=0;score=0;lives=3
+  root.addView(tv("\n🎯 Mila 70% marina farafahakeliny vao misokatra ny niveau manaraka",14f,gold,true))
+  bottomNav();anim(root)}
+ fun start(l:Int){level=l;index=0;score=0;lives=3;correctCount=0
   val diff=when{l<=10->1;l<=20->2;l<=30->3;l<=40->4;else->5}
-  val pool=bank.filter{it.diff==diff}.shuffled(java.util.Random(l*999L))
-  val extra=bank.filter{it.diff!=diff}.shuffled(java.util.Random(l*77L))
-  current=(pool+extra).take(10);showQ()}
- fun showQ(){clear();if(index>=current.size||lives<=0){result();return}
-  val q=current[index]
-  root.addView(tv("NIVEAU $level   •   ${index+1} / ${current.size}",14f,gold,true))
-  val bar=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.max=current.size;bar.progress=index+1;bar.progressTintList=android.content.res.ColorStateList.valueOf(gold);root.addView(bar)
-  val stats=tv("⭐ Score: $score      ❤️ $lives      ⏱ 30",17f,white,true);stats.setPadding(0,24,0,24);root.addView(stats)
-  val cardView=LinearLayout(this);cardView.orientation=LinearLayout.VERTICAL;cardView.background=bg(card,36f);cardView.setPadding(36,48,36,48);root.addView(cardView)
-  cardView.addView(tv(q.text,24f,white,true))
-  val opts=(q.wrong+q.correct).shuffled(java.util.Random((level*100+index).toLong()))
-  var answered=false
-  timeLeft=30;timer=object:CountDownTimer(30000,1000){override fun onTick(ms:Long){timeLeft=(ms/1000).toInt();stats.text="⭐ Score: $score      ❤️ $lives      ⏱ $timeLeft"}
-   override fun onFinish(){if(!answered){answered=true;lives--;feedback(false,q,stats)}}}.start()
-  opts.forEach{opt->val b=btn(opt,Color.parseColor("#28315E"),white);b.gravity=Gravity.CENTER
-   b.setOnClickListener{if(answered)return@setOnClickListener;answered=true;timer?.cancel()
-    val ok=opt==q.correct;if(ok){score+=100+timeLeft*2;b.background=bg(Color.parseColor("#1E9E5A"),40f)}else{lives--;b.background=bg(Color.parseColor("#D64545"),40f)}
-    b.animate().scaleX(1.04f).scaleY(1.04f).setDuration(160).withEndAction{b.animate().scaleX(1f).scaleY(1f).start()}.start()
-    feedback(ok,q,stats)};root.addView(b)}
+  // Partition tsy miverina: niveau tsirairay maka bloc hafa, ary shuffle vaovao isaky ny milalao
+  val pool=bank.filter{it.diff==diff}
+  val offset=((l-1)%10)*10
+  val ordered=pool.drop(offset)+pool.take(offset)
+  current=ordered.take(10).shuffled() // ordre miova isaky ny averina
+  showQ()}
+ fun showQ(){clear();if(index>=current.size){result();return};val q=current[index]
+  root.addView(img("quiz_header",300))
+  val top=LinearLayout(this);top.orientation=LinearLayout.HORIZONTAL;top.gravity=Gravity.CENTER_VERTICAL
+  val homeB=btn("🏠 Accueil",true);homeB.layoutParams=LinearLayout.LayoutParams(0,115,1f);homeB.setOnClickListener{home()};top.addView(homeB)
+  top.addView(tv("Niveau $level  •  ${index+1}/10",17f,gold,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1.4f)})
+  val setB=btn("⚙️");setB.layoutParams=LinearLayout.LayoutParams(0,115,0.55f);setB.setOnClickListener{settings()};top.addView(setB);root.addView(top)
+  val bar=ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.max=10;bar.progress=index+1;bar.progressTintList=android.content.res.ColorStateList.valueOf(gold);root.addView(bar)
+  val stats=tv("",17f,white,true);stats.setPadding(0,18,0,18);root.addView(stats)
+  fun upd(){stats.text="⭐ Score: $score    ❤️ $lives    ⏱ $timeLeft    ✅ $correctCount/10"}
+  val cardV=LinearLayout(this);cardV.orientation=LinearLayout.VERTICAL;cardV.background=grad(Color.parseColor("#0D2E9E"),card,40f);cardV.elevation=20f;cardV.setPadding(34,42,34,42);root.addView(cardV)
+  cardV.addView(tv("❓",26f,gold,true));cardV.addView(tv(q.text,24f,white,true))
+  var answered=false;timeLeft=30;upd()
+  timer=object:CountDownTimer(30000,1000){override fun onTick(ms:Long){timeLeft=(ms/1000).toInt();upd()}
+   override fun onFinish(){if(!answered){answered=true;lives--;playSound("wrong");feedback(false,q,stats)}}}.start()
+  val letters=listOf("A","B","C","D");val opts=(q.wrong+q.correct).shuffled()
+  opts.forEachIndexed{i,opt->val b=btn("${letters[i]}    $opt");b.gravity=Gravity.CENTER_VERTICAL
+   b.setOnClickListener{if(answered)return@setOnClickListener;answered=true;timer?.cancel();val ok=opt==q.correct
+    if(ok){correctCount++;score+=100+timeLeft*2;b.background=grad(Color.parseColor("#35D07F"),Color.parseColor("#0B7A3E"),60f);playSound("correct")}
+    else{lives--;b.background=grad(Color.parseColor("#FF6B6B"),Color.parseColor("#B71C1C"),60f);playSound("wrong")
+     // aseho maitso ny valiny marina
+     for(j in 0 until root.childCount){val c=root.getChildAt(j);if(c is Button&&c.text.toString().endsWith(q.correct))c.background=grad(Color.parseColor("#35D07F"),Color.parseColor("#0B7A3E"),60f)}}
+    upd();feedback(ok,q,stats)};root.addView(b)}
   anim(root)}
- fun feedback(ok:Boolean,q:Q,stats:TextView){stats.text="⭐ Score: $score      ❤️ $lives"
-  val f=tv(if(ok)"✅ Marina!" else "❌ Diso. Valiny: ${q.correct}",20f,if(ok)Color.parseColor("#4ADE80") else Color.parseColor("#F87171"),true);f.setPadding(0,28,0,8);root.addView(f)
+ fun feedback(ok:Boolean,q:Q,stats:TextView){
+  val f=tv(if(ok)"✅ Marina! Tsara be!" else "❌ Diso. Valiny: ${q.correct}",20f,if(ok)Color.parseColor("#4ADE80") else Color.parseColor("#F87171"),true);f.setPadding(0,24,0,6);root.addView(f)
   root.addView(tv("📖 ${q.ref}",16f,gold,true))
-  val next=btn(if(index==current.size-1||lives<=0)"Jereo ny vokatra →" else "Manaraka →");next.setOnClickListener{index++;showQ()};root.addView(next);anim(f)}
- fun result(){clear();val best=prefs.getInt("best",0);val unlocked=prefs.getInt("unlocked",1)
-  val passed=lives>0
+  val next=btn(if(index==9)"Jereo ny vokatra  →" else "▶  Manaraka  →",true);next.setOnClickListener{index++;showQ()};root.addView(next);anim(f)}
+ fun result(){clear();val percent=correctCount*10;val passed=percent>=70
+  val best=prefs.getInt("best",0);val unlocked=prefs.getInt("unlocked",1)
+  prefs.edit().putInt("played",prefs.getInt("played",0)+10).putInt("correctTotal",prefs.getInt("correctTotal",0)+correctCount).apply()
   if(score>best)prefs.edit().putInt("best",score).apply()
+  val stars=when{percent>=100->3;percent>=90->2;percent>=70->1;else->0}
+  if(stars>prefs.getInt("stars$level",0))prefs.edit().putInt("stars$level",stars).apply()
   if(passed&&level>=unlocked&&level<50)prefs.edit().putInt("unlocked",level+1).apply()
-  root.addView(tv(if(passed)"🏆" else "💪",64f,gold,true))
-  root.addView(tv(if(passed)"Arahabaina!" else "Aza kivy!",36f,white,true))
-  root.addView(tv("Niveau $level vita",18f,Color.LTGRAY))
-  val c=LinearLayout(this);c.orientation=LinearLayout.VERTICAL;c.background=bg(card,36f);c.setPadding(30,40,30,40)
-  val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,40,0,30);c.layoutParams=lp
-  c.addView(tv("Score-nao",16f,Color.LTGRAY));c.addView(tv("$score",44f,gold,true))
-  c.addView(tv("🏆 Best Score: ${maxOf(best,score)}",18f,white,true));root.addView(c)
-  if(passed&&level<50){val n=btn("▶ Niveau ${level+1}");n.setOnClickListener{start(level+1)};root.addView(n)}
-  val r=btn("↻ Averina ity niveau ity",card,white);r.setOnClickListener{start(level)};root.addView(r)
-  val h=btn("🏠 Fandraisana",card,white);h.setOnClickListener{home()};root.addView(h);anim(root)}
+  root.addView(tv(if(passed)"🏆" else "💪",64f,gold,true));root.addView(tv(if(passed)"Arahabaina!" else "Tsy mbola tratra",36f,white,true))
+  root.addView(tv("★".repeat(stars)+"☆".repeat(3-stars),40f,gold,true))
+  val c=LinearLayout(this);c.orientation=LinearLayout.VERTICAL;c.background=grad(card,navy,40f);c.setPadding(30,40,30,40)
+  val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,36,0,26);c.layoutParams=lp
+  c.addView(tv("Valiny marina",16f,Color.LTGRAY));c.addView(tv("$correctCount / 10   =   $percent%",34f,if(passed)Color.parseColor("#4ADE80") else Color.parseColor("#F87171"),true))
+  c.addView(tv(if(passed)"✅ Tafita ny 70% ilaina" else "🎯 Mila 70% (7/10) vao misokatra ny niveau manaraka",16f,gold,true))
+  c.addView(tv("Score: $score    🏆 Best: ${maxOf(best,score)}",18f,white,true));root.addView(c)
+  if(passed&&level<50){val n=btn("▶ Niveau ${level+1}",true);n.setOnClickListener{start(level+1)};root.addView(n)}
+  val r=btn("↻ Averina ity niveau ity");r.setOnClickListener{start(level)};root.addView(r)
+  val h=btn("🏠 Accueil");h.setOnClickListener{home()};root.addView(h);anim(root)}
+ fun stats(){clear();root.addView(tv("📊 Statistiques",32f,white,true))
+  val played=prefs.getInt("played",0);val corr=prefs.getInt("correctTotal",0);val pct=if(played>0)corr*100/played else 0
+  root.addView(tv("\n🏆 Best Score: ${prefs.getInt("best",0)}\n\n🔓 Niveau misokatra: ${prefs.getInt("unlocked",1)} / 50\n\n❓ Fanontaniana voavaly: $played\n\n✅ Marina: $corr  ($pct%)\n\n📚 Fanontaniana ao anaty jeu: ${bank.size}",20f,white,true))
+  val h=btn("🏠 Accueil",true);h.setOnClickListener{home()};root.addView(h);bottomNav()}
+ fun settings(){clear();root.addView(tv("⚙️ Paramètres",32f,white,true))
+  val m=btn(if(prefs.getBoolean("music",true))"🎵 Music de fond: ON" else "🔇 Music de fond: OFF",true)
+  m.setOnClickListener{val v=!prefs.getBoolean("music",true);prefs.edit().putBoolean("music",v).apply();if(v)startMusic() else music?.pause();settings()};root.addView(m)
+  val s=btn(if(prefs.getBoolean("sound",true))"🔊 Feo click/valiny: ON" else "🔇 Feo click/valiny: OFF",true)
+  s.setOnClickListener{prefs.edit().putBoolean("sound",!prefs.getBoolean("sound",true)).apply();settings()};root.addView(s)
+  val h=btn("🏠 Accueil");h.setOnClickListener{home()};root.addView(h);bottomNav()}
+ fun about(){clear();root.addView(img("splash",520));root.addView(tv("Quiz SDA",34f,white,true))
+  root.addView(tv("\nQuiz Baiboly ho an'ny Advantista Mitandrina ny Andro Fahafito.\n\n50 niveaux • ${bank.size} fanontaniana\nMila 70% vao miakatra niveau.\n\nMitombo amin'ny fahalalana ny Tenin'Andriamanitra.",18f,Color.LTGRAY))
+  val h=btn("🏠 Accueil",true);h.setOnClickListener{home()};root.addView(h);bottomNav()}
 }
