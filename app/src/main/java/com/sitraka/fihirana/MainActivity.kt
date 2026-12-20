@@ -112,8 +112,18 @@ Q("Inona no hafatra farany ao amin'ny Baiboly?|Fahasoavan'i Jesosy ho aminareo|M
   val items=listOf("🏠\nAccueil" to {home()},"📊\nStatistiques" to {stats()},"⚙️\nParamètres" to {settings()},"ℹ️\nÀ propos" to {about()})
   for((t,act) in items){val v=tv(t,13f,white,true);v.layoutParams=LinearLayout.LayoutParams(0,-2,1f);v.setOnClickListener{playSound("click");act()};row.addView(v)}
   val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,16,0,0);row.layoutParams=lp;root.addView(row)}
+
+ fun header(big:Boolean):LinearLayout{val h=LinearLayout(this);h.orientation=LinearLayout.VERTICAL;h.gravity=Gravity.CENTER
+  h.background=grad(Color.parseColor("#0D47C9"),navy,40f);h.elevation=18f;h.setPadding(20,if(big)22 else 12,20,if(big)22 else 12)
+  if(big){h.addView(tv("🏆   📖   🔥",30f,gold,true))
+   val badge=tv("★  QUIZ BAIBOLY  ★",17f,navy,true);badge.background=grad(Color.parseColor("#FFE082"),gold2,50f);badge.setPadding(36,8,36,8)
+   val blp=LinearLayout.LayoutParams(-2,-2);blp.gravity=Gravity.CENTER;blp.setMargins(0,10,0,2);badge.layoutParams=blp;h.addView(badge)
+   h.addView(tv("Advantista",44f,white,true))
+   h.addView(tv("Mitombo amin'ny fahalalana ny Tenin'Andriamanitra",14f,Color.parseColor("#BBDEFB")))}
+  else{h.addView(tv("📖  Quiz Baiboly Advantista  🔥",21f,white,true))}
+  return h}
  fun home(){clear();val best=prefs.getInt("best",0);val unlocked=prefs.getInt("unlocked",1)
-  root.addView(img("home_header",270))
+  root.addView(header(true))
   val info=LinearLayout(this);info.orientation=LinearLayout.HORIZONTAL;info.background=grad(card,navy,36f);info.setPadding(12,16,12,16)
   val lp=LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,14,0,10);info.layoutParams=lp
   info.addView(tv("🏆 Best Score\n$best",17f,gold,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1f)})
@@ -141,7 +151,7 @@ Q("Inona no hafatra farany ao amin'ny Baiboly?|Fahasoavan'i Jesosy ho aminareo|M
   current=ordered.take(10).shuffled() // ordre miova isaky ny averina
   showQ()}
  fun showQ(){clear();if(index>=current.size){result();return};val q=current[index]
-  root.addView(img("quiz_header",150))
+  root.addView(header(false))
   val top=LinearLayout(this);top.orientation=LinearLayout.HORIZONTAL;top.gravity=Gravity.CENTER_VERTICAL
   val homeB=btn("🏠 Accueil",true);homeB.layoutParams=LinearLayout.LayoutParams(0,84,1f);homeB.setOnClickListener{home()};top.addView(homeB)
   top.addView(tv("Niveau $level  •  ${index+1}/10",17f,gold,true).apply{layoutParams=LinearLayout.LayoutParams(0,-2,1.4f)})
